@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KRIVYA Crop Recommendation System</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      margin: 0;
+      padding: 0;
+      background: linear-gradient(135deg, #c8e6c9, #a5d6a7);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow-x: hidden;
+    }
+
+    .container {
+      width: 90%;
+      max-width: 800px;
+      background: rgba(255,255,255,0.9);
+      padding: 35px;
+      border-radius: 20px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+      animation: slideUp 0.7s ease;
+    }
+
+    @keyframes slideUp {
+      from {transform: translateY(40px); opacity: 0;} 
+      to {transform: translateY(0); opacity: 1;} 
+    }
+
+    h1 {
+      text-align: center;
+      color: #1b5e20;
+      margin-bottom: 10px;
+      font-weight: 600;
+    }
+
+    .icon-header {
+      text-align: center;
+      font-size: 50px;
+      color: #2e7d32;
+      margin-bottom: 10px;
+    }
+
+    label {
+      font-weight: 600;
+    }
+
+    .input-group {
+      margin-top: 18px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid #bdbdbd;
+      margin-top: 5px;
+      background: #f9fbe7;
+      transition: 0.3s;
+      font-size: 15px;
+    }
+
+    input:focus, select:focus {
+      border-color: #2e7d32;
+      background: #fff;
+      box-shadow: 0 0 10px rgba(46, 125, 50, 0.35);
+      transform: scale(1.02);
+    }
+
+    button {
+      margin-top: 25px;
+      width: 100%;
+      padding: 15px;
+      background: linear-gradient(135deg, #2e7d32, #388e3c);
+      border: none;
+      border-radius: 12px;
+      color: white;
+      font-size: 18px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: 0.25s ease;
+    }
+
+    button:hover {
+      transform: scale(1.04);
+      box-shadow: 0 10px 20px rgba(46, 125, 50, 0.4);
+    }
+
+    .result {
+      display: none;
+      margin-top: 30px;
+      background: #e8f5e9;
+      padding: 25px;
+      border-left: 8px solid #2e7d32;
+      border-radius: 12px;
+      animation: fadeIn 0.6s ease;
+    }
+
+    @keyframes fadeIn {
+      from {opacity: 0;} to {opacity: 1;}
+    }
+
+    .loading {
+      display: none;
+      text-align: center;
+      margin-top: 15px;
+      color: #333;
+      font-weight: 500;
+    }
+
+    .footer-text {
+      text-align: center;
+      margin-top: 20px;
+      color: #33691e;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <div class="icon-header"><i class="fa-solid fa-seedling"></i></div>
+    <h1>KRIVYA Crop Recommendation System</h1>
+
+    <div class="input-group">
+      <label><i class="fa-solid fa-mountain"></i> Soil Type</label>
+      <select id="soil">
+        <option value="">Select Soil Type</option>
+        <option value="clay">Clay</option>
+        <option value="loam">Loam</option>
+        <option value="sandy">Sandy</option>
+        <option value="silty">Silty</option>
+      </select>
+    </div>
+
+    <div class="input-group">
+      <label><i class="fa-solid fa-temperature-half"></i> Temperature (°C)</label>
+      <input type="number" id="temp" placeholder="e.g., 25" />
+    </div>
+
+    <div class="input-group">
+      <label><i class="fa-solid fa-water"></i> Humidity (%)</label>
+      <input type="number" id="humidity" placeholder="e.g., 60" />
+    </div>
+
+    <div class="input-group">
+      <label><i class="fa-solid fa-cloud-rain"></i> Rainfall (mm)</label>
+      <input type="number" id="rain" placeholder="e.g., 100" />
+    </div>
+
+    <div class="input-group">
+      <label><i class="fa-solid fa-location-dot"></i> Location</label>
+      <input type="text" id="location" placeholder="Enter your district/city" />
+    </div>
+
+    <button onclick="recommendCrop()"><i class="fa-solid fa-leaf"></i> Get Recommendation</button>
+
+    <div class="loading" id="loading"><i class="fa-solid fa-spinner fa-spin"></i> Processing...</div>
+
+    <div class="result" id="resultBox"></div>
+
+    <div class="footer-text">Designed with ❤️ for Smart Farming</div>
+  </div>
+
+
+  <script>
+    const cropData = [
+      { name: "Rice", soil: "loam", temp: [18, 38], humidity: [40, 100], rain: [80, 999] },
+      { name: "Wheat", soil: "clay", temp: [8, 32], humidity: [20, 90], rain: [30, 150] },
+      { name: "Groundnut", soil: "sandy", temp: [18, 40], humidity: [10, 70], rain: [20, 120] },
+      { name: "Sugarcane", soil: "silty", temp: [15, 38], humidity: [40, 95], rain: [60, 300] }
+    ];
+
+    function recommendCrop() {
+      const soil = document.getElementById("soil").value;
+      const temp = parseFloat(document.getElementById("temp").value);
+      const humidity = parseFloat(document.getElementById("humidity").value);
+      const rain = parseFloat(document.getElementById("rain").value);
+      const location = document.getElementById("location").value.trim();
+
+      if (!soil || !temp || !humidity || !rain || !location) {
+        alert("Please fill all fields!");
+        return;
+      }
+
+      document.getElementById("loading").style.display = "block";
+      document.getElementById("resultBox").style.display = "none";
+
+      setTimeout(() => {
+        let match = cropData.find(crop =>
+          crop.soil === soil &&
+          temp >= crop.temp[0] && temp <= crop.temp[1] &&
+          humidity >= crop.humidity[0] && humidity <= crop.humidity[1] &&
+          rain >= crop.rain[0] && rain <= crop.rain[1]
+        );
+
+        // Fallback fuzzy match
+        if (!match) {
+          match = cropData.find(crop => crop.soil === soil);
+        }
+
+        const resultBox = document.getElementById("resultBox");
+        document.getElementById("loading").style.display = "none";
+        resultBox.style.display = "block";
+
+        if (match) {
+          resultBox.innerHTML = `
+            <h3><i class="fa-solid fa-circle-check"></i> Recommended Crop</h3>
+            <p><strong>${match.name}</strong></p>
+            <p>Based on environmental conditions in <strong>${location}</strong>.</p>
+          `;
+        } else {
+          resultBox.innerHTML = `
+            <h3><i class="fa-solid fa-triangle-exclamation"></i> No Match Found</h3>
+            <p>Please adjust parameters or consult a local agriculture officer.</p>
+          `;
+        }
+      }, 900);
+    }
+  </script>
+
+</body>
+</html>
